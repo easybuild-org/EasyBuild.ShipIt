@@ -369,7 +369,7 @@ Additionally, you can configure this [GitHub Actions](https://github.com/amannn/
 name: 'Lint PR'
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - reopened
