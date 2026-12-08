@@ -147,6 +147,49 @@ let dummyChangelog =
 //         ]
 
 [<Category("Changelog")>]
+type TryLoadTests() =
+
+    [<Test>]
+    [<Arguments("\n")>]
+    [<Arguments("\r\n")>]
+    member _.``reads front matter and versions regardless of line endings``(newLine: string) =
+        let path = Path.GetTempFileName()
+
+        try
+            let content =
+                [
+                    "---"
+                    "force_version: 2.0.0"
+                    "include:"
+                    "  - ../shared/**"
+                    "---"
+                    ""
+                    "# Changelog"
+                    ""
+                    "## 1.1.0 - 2021-01-02"
+                    ""
+                    "## 1.0.0"
+                    ""
+                ]
+                |> String.concat newLine
+
+            File.WriteAllText(path, content)
+
+            let changelog = (Changelog.tryLoad (FileInfo path)).UnsafeOkValue
+
+            Expect.equal changelog.Metadata.ForceVersion (Some(SemVersion(2, 0, 0)))
+            Expect.equal changelog.Metadata.Include [ "../shared/**" ]
+
+            Expect.equal
+                changelog.Versions
+                [
+                    SemVersion(1, 1, 0)
+                    SemVersion(1, 0, 0)
+                ]
+        finally
+            File.Delete path
+
+[<Category("Changelog")>]
 type TryFindAdditionalChangelogContentTests() =
 
     member _.``Changelog.tryFindAdditionalChangelogContent works if no additional content is found``
