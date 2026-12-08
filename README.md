@@ -775,75 +775,9 @@ Below is an example of how to use it, so it updates the CHANGELOG.md file in a p
 
     If you prefer, you can also create a Personal Access Token (PAT) and use it instead of `secrets.GITHUB_TOKEN`.
 
-2. Create a `.github/workflows/easybuild-shipit.yml` file with the following content:
+2. Create the `test.yml` and `easybuild-shipit.yml` files in `.github/workflows/`, from the [workflow templates](https://github.com/easybuild-org/EasyBuild.ShipIt/tree/main/src/Templates).
 
-```yaml
-on:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write
-
-name: EasyBuild ShipIt
-
-jobs:
-  # Run tests and generate a Pull Request to prepare a release
-  shipit-pr:
-    name: ShipIt - Pull Request
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          # We need to fetch more than the last commit to be able to generate the changelog based on the commit history.
-          # Adapt this value based on your needs.
-          fetch-depth: 50
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-      # Run your tests before generating the changelog to make sure everything is working fine before creating a pull request.
-      - name: Build and test
-        run: echo "Run your build and tests here"
-      - name: ShipIt (Pull Request)
-        run: dotnet shipit
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  release:
-    name: Release
-    runs-on: ubuntu-latest
-    # Only trigger this workflow when a commit starting with `chore: release ` is pushed.
-    if: "startsWith(github.event.head_commit.message, 'chore: release ')"
-    steps:
-      - uses: actions/checkout@v6
-      # Configure how you want to publish your package, e.g. using the NuGet CLI, dotnet CLI, NPM, etc.
-      # It is recommended to use Trusted Publishing to avoid having to manage API keys in your repository.
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v5
-        with:
-          global-json-file: global.json
-
-      # Below is an example, for NuGet packages (to demonstrate that we are getting
-      # the API key from the OIDC token exchange and not from a secret in the repository).
-      - name: NuGet login (OIDC → temp API key)
-        uses: NuGet/login@v1
-        id: login
-        with:
-          # Secret is your NuGet username, e.g. andrewlock
-          # This is actually a public information, so we can using a secret is probably overkill
-          user: ${{ secrets.NUGET_USER }}
-
-      - name: Build, Test and Release
-        run: |
-            dotnet pack src/ -c Release -o ./nupkgs
-            dotnet nuget push ./nupkgs/*.nupkg --api-key $NUGET_KEY
-        env:
-          NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-```
+    Adapt the build and test step in `test.yml`, and the publishing steps in `easybuild-shipit.yml`.
 
 ## Why the name "ShipIt"?
 
