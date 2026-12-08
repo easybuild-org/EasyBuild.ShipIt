@@ -92,7 +92,8 @@ let tryLoad (changelogFile: FileInfo) =
         else
             Log.info ($"Changelog file '{changelogFile.FullName}' found.")
 
-            let changelogContent = File.ReadAllText(changelogFile.FullName)
+            let changelogContent =
+                File.ReadAllText(changelogFile.FullName) |> String.normalizeNewLines
 
             let frontMatterRegex =
                 Regex(
