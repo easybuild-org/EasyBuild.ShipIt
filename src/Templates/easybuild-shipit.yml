@@ -25,9 +25,12 @@ jobs:
     runs-on: ubuntu-latest
     # Only run on the upstream repository.
     # 'completed' fires whatever the conclusion is, so a failed test run has to be filtered out.
+    # github.sha is the tip of main, which can be newer than the commit that was tested.
     if: >-
       !github.event.repository.fork
       && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_sha == github.sha
     steps:
       - uses: actions/checkout@v6
         with:
@@ -50,12 +53,16 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     # Only run on the upstream repository, when a commit starting with `chore: release ` is pushed.
+    # Keep the 'push' filter: without it, a pull request from a fork could run its code with your publishing rights.
     if: >-
       !github.event.repository.fork
       && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
       && startsWith(github.event.workflow_run.head_commit.message, 'chore: release ')
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       # Configure how you want to publish your package, e.g. using the NuGet CLI, dotnet CLI, NPM, etc.
       # It is recommanded to use Trusted Publishing to avoid having to manage API keys in your repository.
       - name: Setup .NET
