@@ -13,11 +13,11 @@ type VerifyTests() =
     member _.``Verify.resolveRemoteConfig priorize CLI arguments``() =
         let actual =
             Verify.resolveRemoteConfig (
-                DefaultCommandSettings(
-                    RemoteHostname = Some "gitlab.com",
-                    RemoteOwner = Some "owner",
+                { SharedSettings.create () with
+                    RemoteHostname = Some "gitlab.com"
+                    RemoteOwner = Some "owner"
                     RemoteRepo = Some "repo"
-                )
+                }
             )
 
         let expected =
@@ -37,17 +37,24 @@ type VerifyTests() =
         // Test some combinations of missing arguments
         [
             Verify.resolveRemoteConfig (
-                DefaultCommandSettings(
-                    RemoteHostname = Some "gitlab.com",
+                { SharedSettings.create () with
+                    RemoteHostname = Some "gitlab.com"
                     RemoteOwner = Some "owner"
-                )
+                }
             )
 
             Verify.resolveRemoteConfig (
-                DefaultCommandSettings(RemoteHostname = Some "gitlab.com", RemoteRepo = Some "repo")
+                { SharedSettings.create () with
+                    RemoteHostname = Some "gitlab.com"
+                    RemoteRepo = Some "repo"
+                }
             )
 
-            Verify.resolveRemoteConfig (DefaultCommandSettings(RemoteOwner = Some "owner"))
+            Verify.resolveRemoteConfig (
+                { SharedSettings.create () with
+                    RemoteOwner = Some "owner"
+                }
+            )
         ]
         |> List.iter (fun actual ->
             let expected =
@@ -56,34 +63,3 @@ type VerifyTests() =
 
             Expect.equal expected actual
         )
-
-    [<Test>]
-    member _.``Verify.releaseMode works for "local"``() =
-        let actual = Verify.releaseMode (Some "local")
-        let expected = Ok ReleaseMode.Local
-
-        Expect.equal expected actual
-
-    [<Test>]
-    member _.``Verify.releaseMode works for "pull-request"``() =
-        let actual = Verify.releaseMode (Some "pull-request")
-        let expected = Ok ReleaseMode.PullRequest
-
-        Expect.equal expected actual
-
-    [<Test>]
-    member _.``Verify.releaseMode works for "push"``() =
-        let actual = Verify.releaseMode (Some "push")
-        let expected = Ok ReleaseMode.Push
-
-        Expect.equal expected actual
-
-    [<Test>]
-    member _.``Verify.releaseMode returns an error for invalid mode``() =
-        let actual = Verify.releaseMode (Some "invalid-mode")
-
-        let expected =
-            Error
-                "Invalid mode passed to `--mode`. Allowed values are 'local', 'pull-request' and 'push'."
-
-        Expect.equal expected actual

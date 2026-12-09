@@ -1,13 +1,11 @@
 module EasyBuild.ShipIt.Commands.Default
 
-open Spectre.Console.Cli
 open FsToolkit.ErrorHandling
 open EasyBuild.ShipIt
 open EasyBuild.ShipIt.Generate
 open EasyBuild.ShipIt.Generate.Types
 open EasyBuild.ShipIt.Types
 open EasyBuild.ShipIt.Types.Settings
-open EasyBuild.ShipIt.Commands.Version
 open EasyBuild.ShipIt.Orchestrators.Github
 
 let private releaseUsingPush
@@ -50,7 +48,7 @@ let execute (settings: SharedSettings) (orchestratorResolver: Orchestrator.IReso
             let config = ConfigLoader.Config.Default
             // Apply automatic resolution of remote config if needed
             let! remoteConfig = Verify.resolveRemoteConfig settings
-            let! releaseMode = Verify.releaseMode settings.Mode
+            let releaseMode = settings.Mode
 
             // We need to verify that the repository is clean before doing anything
             // DryRun bypasses this check since it doesn't modify the repository
@@ -121,30 +119,22 @@ let execute (settings: SharedSettings) (orchestratorResolver: Orchestrator.IReso
         Log.error error
         1
 
-/// <summary>
-/// Default command which tries to auto detect the remote using the git URL
-/// </summary>
-type DefaultCommand() =
-    inherit Command<DefaultCommandSettings>()
+let run (settings: SharedSettings) =
 
-    interface ICommandLimiter<DefaultCommandSettings>
-
-    interface Orchestrator.IResolver with
-        member __.GetOrchestrator(remoteConfig: RemoteConfig) =
-            match remoteConfig.Host with
-            | RemoteHost.GitHub -> GitHubOrchestrator() :> Orchestrator.IOrchestrator |> Ok
-            | RemoteHost.Unknown ->
-                Error
-                    """The remote host is not supported for pull request operations.
+    let orchestratorResolver =
+        { new Orchestrator.IResolver with
+            member __.GetOrchestrator(remoteConfig: RemoteConfig) =
+                match remoteConfig.Host with
+                | RemoteHost.GitHub -> GitHubOrchestrator() :> Orchestrator.IOrchestrator |> Ok
+                | RemoteHost.Unknown ->
+                    Error
+                        """The remote host is not supported for pull request operations.
 
 Supported hosts are:
 
 - GitHub
 
 Please open an issue"""
+        }
 
-    override this.Execute(context, settings, ct) =
-        if settings.ShowVersion then
-            VersionCommand().Execute(context, VersionSettings(), ct)
-        else
-            execute settings this
+    execute settings orchestratorResolver

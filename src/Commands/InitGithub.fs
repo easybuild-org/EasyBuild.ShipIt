@@ -1,6 +1,5 @@
 module EasyBuild.ShipIt.Commands.InitGithub
 
-open Spectre.Console.Cli
 open Thoth.Json.Core
 open Thoth.Json.Newtonsoft
 open FsToolkit.ErrorHandling
@@ -121,8 +120,7 @@ module SettingCheck =
             }
         ]
 
-type InitGithubCommand() =
-    inherit Command<InitGithubSettings>()
+let run (settings: InitGithubSettings) =
 
     let ghCli = Gh.CLI()
 
@@ -152,157 +150,150 @@ type InitGithubCommand() =
             )
             |> Result.ignore
 
-    interface ICommandLimiter<CommandSettings>
+    let run =
+        result {
+            do!
+                if ghCli.IsAvailable() then
+                    Ok()
+                else
+                    Error
+                        "GitHub CLI is not available. Please install it from https://cli.github.com/ and ensure it's in your PATH."
 
-    override _.Execute(_context, settings, _ct) =
-        let run =
-            result {
-                do!
-                    if ghCli.IsAvailable() then
-                        Ok()
-                    else
-                        Error
-                            "GitHub CLI is not available. Please install it from https://cli.github.com/ and ensure it's in your PATH."
+            let! gitRemote = Git.tryFindRemote ()
 
-                let! gitRemote = Git.tryFindRemote ()
+            let remote: RemoteConfig =
+                {
+                    Hostname = gitRemote.Hostname
+                    Owner = gitRemote.Owner
+                    Repository = gitRemote.Repository
+                }
 
-                let remote: RemoteConfig =
-                    {
-                        Hostname = gitRemote.Hostname
-                        Owner = gitRemote.Owner
-                        Repository = gitRemote.Repository
-                    }
+            do!
+                match remote.Host with
+                | RemoteHost.GitHub -> Ok()
+                | RemoteHost.Unknown ->
+                    Error
+                        $"'%s{remote.Hostname}' is not a GitHub remote. 'init github' can only configure repositories hosted on github.com."
 
-                do!
-                    match remote.Host with
-                    | RemoteHost.GitHub -> Ok()
-                    | RemoteHost.Unknown ->
-                        Error
-                            $"'%s{remote.Hostname}' is not a GitHub remote. 'init github' can only configure repositories hosted on github.com."
+            let repositoryEndpoint = $"repos/%s{remote.Owner}/%s{remote.Repository}"
 
-                let repositoryEndpoint = $"repos/%s{remote.Owner}/%s{remote.Repository}"
+            let repositoryWorkflowEndpoint =
+                $"%s{repositoryEndpoint}/actions/permissions/workflow"
 
-                let repositoryWorkflowEndpoint =
-                    $"%s{repositoryEndpoint}/actions/permissions/workflow"
+            let organizationWorkflowEndpoint =
+                $"orgs/%s{remote.Owner}/actions/permissions/workflow"
 
-                let organizationWorkflowEndpoint =
-                    $"orgs/%s{remote.Owner}/actions/permissions/workflow"
+            let! repository =
+                ghCli.api.Request(Gh.Api.Method.Get, repositoryEndpoint)
+                |> Result.bind (Decode.fromString RepositorySettings.Decoder)
 
-                let! repository =
-                    ghCli.api.Request(Gh.Api.Method.Get, repositoryEndpoint)
-                    |> Result.bind (Decode.fromString RepositorySettings.Decoder)
+            let! repositoryWorkflow = readWorkflowPermissions repositoryWorkflowEndpoint
 
-                let! repositoryWorkflow = readWorkflowPermissions repositoryWorkflowEndpoint
+            do!
+                if settings.Org && not repository.IsOwnedByOrganization then
+                    Error
+                        $"'%s{remote.Owner}' is a user account, --org only applies to repositories owned by an organization."
+                else
+                    Ok()
 
-                do!
-                    if settings.Org && not repository.IsOwnedByOrganization then
-                        Error
-                            $"'%s{remote.Owner}' is a user account, --org only applies to repositories owned by an organization."
-                    else
-                        Ok()
-
-                let! organizationWorkflow =
-                    if settings.Org then
-                        readWorkflowPermissions organizationWorkflowEndpoint
-                        |> Result.map Some
-                        |> Result.mapError (fun error ->
-                            $"""Failed to read the GitHub Actions permissions of organization '%s{remote.Owner}'.
+            let! organizationWorkflow =
+                if settings.Org then
+                    readWorkflowPermissions organizationWorkflowEndpoint
+                    |> Result.map Some
+                    |> Result.mapError (fun error ->
+                        $"""Failed to read the GitHub Actions permissions of organization '%s{remote.Owner}'.
 
 %s{error}"""
-                        )
-                    else
-                        Ok None
+                    )
+                else
+                    Ok None
 
-                let mergeStrategyChecks = SettingCheck.mergeStrategy repository
+            let mergeStrategyChecks = SettingCheck.mergeStrategy repository
 
-                let repositoryActionsChecks =
-                    SettingCheck.actionsPullRequestPermission repositoryWorkflow
+            let repositoryActionsChecks =
+                SettingCheck.actionsPullRequestPermission repositoryWorkflow
 
-                let organizationActionsChecks =
-                    organizationWorkflow
-                    |> Option.map SettingCheck.actionsPullRequestPermission
-                    |> Option.defaultValue []
+            let organizationActionsChecks =
+                organizationWorkflow
+                |> Option.map SettingCheck.actionsPullRequestPermission
+                |> Option.defaultValue []
 
-                Log.log $"Repository: %s{remote.Owner}/%s{remote.Repository}"
+            Log.log $"Repository: %s{remote.Owner}/%s{remote.Repository}"
 
-                report "Pull request merge strategy" mergeStrategyChecks
+            report "Pull request merge strategy" mergeStrategyChecks
 
-                if settings.Org then
-                    report
-                        $"GitHub Actions permissions (organization '%s{remote.Owner}')"
+            if settings.Org then
+                report
+                    $"GitHub Actions permissions (organization '%s{remote.Owner}')"
+                    organizationActionsChecks
+
+            report "GitHub Actions permissions (repository)" repositoryActionsChecks
+
+            Log.newLine ()
+
+            let allChecks =
+                mergeStrategyChecks @ organizationActionsChecks @ repositoryActionsChecks
+
+            if allChecks |> List.forall _.IsUpToDate then
+                Log.success "Nothing to do, everything is already configured."
+                return 0
+            elif settings.DryRun then
+                Log.info "Dry run: no changes have been applied."
+                return 0
+            else
+
+                // The organization policy is applied first, because a restrictive
+                // organization policy prevents the repository from enabling the same setting.
+                do!
+                    enablePullRequestPermission
+                        organizationWorkflowEndpoint
                         organizationActionsChecks
 
-                report "GitHub Actions permissions (repository)" repositoryActionsChecks
+                do! enablePullRequestPermission repositoryWorkflowEndpoint repositoryActionsChecks
 
-                Log.newLine ()
+                let mergeStrategyChanges = mergeStrategyChecks |> List.filter (_.IsUpToDate >> not)
 
-                let allChecks =
-                    mergeStrategyChecks @ organizationActionsChecks @ repositoryActionsChecks
+                if not (List.isEmpty mergeStrategyChanges) then
+                    do!
+                        ghCli.api.Request(
+                            Gh.Api.Method.Patch,
+                            repositoryEndpoint,
+                            mergeStrategyChanges |> List.map _.Field
+                        )
+                        |> Result.ignore
 
-                if allChecks |> List.forall _.IsUpToDate then
-                    Log.success "Nothing to do, everything is already configured."
-                    return 0
-                elif settings.DryRun then
-                    Log.info "Dry run: no changes have been applied."
+                let! appliedWorkflow = readWorkflowPermissions repositoryWorkflowEndpoint
+
+                if appliedWorkflow.CanApprovePullRequestReviews then
+                    Log.success "GitHub settings updated."
                     return 0
                 else
-
-                    // The organization policy is applied first, because a restrictive
-                    // organization policy prevents the repository from enabling the same setting.
-                    do!
-                        enablePullRequestPermission
-                            organizationWorkflowEndpoint
-                            organizationActionsChecks
-
-                    do!
-                        enablePullRequestPermission
-                            repositoryWorkflowEndpoint
-                            repositoryActionsChecks
-
-                    let mergeStrategyChanges =
-                        mergeStrategyChecks |> List.filter (_.IsUpToDate >> not)
-
-                    if not (List.isEmpty mergeStrategyChanges) then
-                        do!
-                            ghCli.api.Request(
-                                Gh.Api.Method.Patch,
-                                repositoryEndpoint,
-                                mergeStrategyChanges |> List.map _.Field
-                            )
-                            |> Result.ignore
-
-                    let! appliedWorkflow = readWorkflowPermissions repositoryWorkflowEndpoint
-
-                    if appliedWorkflow.CanApprovePullRequestReviews then
-                        Log.success "GitHub settings updated."
-                        return 0
-                    else
-                        let guidance =
-                            if repository.IsOwnedByOrganization && not settings.Org then
-                                $"""An organization owner can lift it by running:
+                    let guidance =
+                        if repository.IsOwnedByOrganization && not settings.Org then
+                            $"""An organization owner can lift it by running:
 
     dotnet shipit init github --org
 
 or by enabling '%s{ACTIONS_PULL_REQUEST_LABEL}' at:
 
     https://github.com/organizations/%s{remote.Owner}/settings/actions"""
-                            else
-                                $"""Enable '%s{ACTIONS_PULL_REQUEST_LABEL}' manually at:
+                        else
+                            $"""Enable '%s{ACTIONS_PULL_REQUEST_LABEL}' manually at:
 
     %s{remote.BaseUrl}/settings/actions"""
 
-                        Log.error
-                            $"""'%s{ACTIONS_PULL_REQUEST_LABEL}' was applied but GitHub still reports it as disabled.
+                    Log.error
+                        $"""'%s{ACTIONS_PULL_REQUEST_LABEL}' was applied but GitHub still reports it as disabled.
 
 This means it is blocked by a policy above the repository.
 
 %s{guidance}"""
 
-                        return 1
-            }
+                    return 1
+        }
 
-        match run with
-        | Ok exitCode -> exitCode
-        | Error error ->
-            Log.error error
-            1
+    match run with
+    | Ok exitCode -> exitCode
+    | Error error ->
+        Log.error error
+        1

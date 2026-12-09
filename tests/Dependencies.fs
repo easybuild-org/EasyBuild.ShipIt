@@ -28,7 +28,9 @@ let private directoryNames (changelogs: ChangelogInfo list) =
     changelogs |> List.map _.File.Directory.Name
 
 let private settings () =
-    DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+    { SharedSettings.create () with
+        GitRepositoryRoot = Workspace.``.``
+    }
 
 let private computeAll (commits: Git.Commit list) (changelogs: ChangelogInfo list) =
     changelogs

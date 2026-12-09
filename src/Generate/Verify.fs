@@ -5,11 +5,11 @@ open EasyBuild.ShipIt.Types
 let branch (settings: Settings.SharedSettings) =
     let currentBranchName = Git.getHeadBranchName ()
 
-    if Array.contains currentBranchName settings.AllowBranch then
+    if List.contains currentBranchName settings.AllowBranch then
         Ok()
     else
         let allowedBranch =
-            settings.AllowBranch |> Array.map (String.prepend "- ") |> String.concat "\n"
+            settings.AllowBranch |> List.map (String.prepend "- ") |> String.concat "\n"
 
         Error
             $"""Branch '%s{currentBranchName}' is not allowed to generate the changelog.
@@ -50,13 +50,3 @@ let resolveRemoteConfig (settings: Settings.SharedSettings) =
     | _ ->
         Error
             """When using --remote-hostname, --remote-owner and --remote-repo they must be all provided."""
-
-let releaseMode (mode: string option) =
-    match mode with
-    | None -> Ok ReleaseMode.PullRequest
-    | Some "local" -> Ok ReleaseMode.Local
-    | Some "pull-request" -> Ok ReleaseMode.PullRequest
-    | Some "push" -> Ok ReleaseMode.Push
-    | _ ->
-        Error
-            "Invalid mode passed to `--mode`. Allowed values are 'local', 'pull-request' and 'push'."
