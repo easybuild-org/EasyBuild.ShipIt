@@ -216,8 +216,13 @@ Learn more at https://github.com/easybuild-org/EasyBuild.ShipIt"
             githubCommand
             initCommand
         ]
+    |> Cli.withGlobals (
+        Flag.create "--verbose"
+        |> Flag.withHelp "Show the stack trace when an error occurs"
+        |> Flag.bool
+    )
 
-let private execute (command: Commands) =
+let private execute (verbose: bool) (command: Commands) =
     try
         match command with
         | Default settings -> Default.run settings
@@ -231,9 +236,8 @@ let private execute (command: Commands) =
         | Init(InitCommand.GitHub settings) -> InitGithub.run settings
     with error ->
         Log.error "An error occured, please review the logs above and details below."
-        Log.exn error
+        Log.exn verbose error
         1
 
 [<EntryPoint>]
-let main argv =
-    cli |> Cli.run argv (fun _ command -> execute command)
+let main argv = cli |> Cli.run argv execute
