@@ -1,27 +1,29 @@
 module Log
 
-open Spectre.Console
+open System
+open Scriptorium
 
-let output =
-    let settings = new AnsiConsoleSettings()
-    settings.Out <- AnsiConsoleOutput(System.Console.Error)
+let private colorsEnabled =
+    not Console.IsErrorRedirected
+    && isNull (Environment.GetEnvironmentVariable "NO_COLOR")
+    && Environment.GetEnvironmentVariable "TERM" <> "dumb"
 
-    AnsiConsole.Create(settings)
+let paint (style: string -> string) (text: string) =
+    if colorsEnabled then
+        style text
+    else
+        text
 
-let info msg =
-    output.MarkupLine("[deepskyblue3_1]{0}[/]", Markup.Escape(msg))
+let log (message: string) = Console.Error.WriteLine message
 
-let success msg =
-    output.MarkupLine("[green]{0}[/]", Markup.Escape(msg))
+let info message = log (paint Ink.cyan message)
 
-let log msg = output.MarkupLine(Markup.Escape(msg))
+let success message = log (paint Ink.green message)
 
-let newLine () = output.WriteLine()
+let newLine () = Console.Error.WriteLine()
 
-let error msg =
-    output.MarkupLine("[red]{0}[/]", Markup.Escape(msg))
+let error message = log (paint Ink.red message)
 
-let warning msg =
-    output.MarkupLine("[yellow]{0}[/]", Markup.Escape(msg))
+let warning message = log (paint Ink.yellow message)
 
-let exn (ex: exn) = output.WriteException(ex)
+let exn (error: exn) = log (string error)

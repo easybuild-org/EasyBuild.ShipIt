@@ -1,6 +1,6 @@
 module EasyBuild.ShipIt.Commands.Conventions
 
-open Spectre.Console
+open Scriptorium
 open EasyBuild.CommitParser.Types
 
 let run () =
@@ -12,27 +12,20 @@ let run () =
                 | Some text -> $": %s{text}"
                 | None -> ""
 
-            $"- [bold]%s{typeInfo.Name}[/] %s{description}"
+            $"- %s{Log.paint Ink.bold typeInfo.Name}%s{description}"
         )
         |> String.concat "\n"
 
-    let commitDescription =
-        new Panel(
-            Markup.Escape
-                """<type>[optional scope][optional !]: <description>
+    Log.log
+        $"""EasyBuild.Shipit follows the Conventional Commits specification.
 
-[optional body]
+    <type>[optional scope][optional !]: <description>
 
-[optional footer]"""
-        )
+    [optional body]
 
-    Log.output.WriteLine "EasyBuild.Shipit follows the Conventional Commits specification."
-    Log.output.WriteLine()
-    Log.output.Write commitDescription
-    Log.output.WriteLine()
+    [optional footer]
 
-    Log.output.MarkupLine
-        $"""The following commit types are supported:
+The following commit types are supported:
 
 %s{typeList}
 
