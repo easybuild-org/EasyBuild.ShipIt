@@ -2,7 +2,7 @@ module EasyBuild.ShipIt.Tests.InitGithub
 
 open TUnit.Core
 open Tests.Utils
-open Thoth.Json.Newtonsoft
+open Thoth.Json.System.Text.Json
 open EasyBuild.ShipIt.Commands.InitGithub
 
 let private recommendedRepository =

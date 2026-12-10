@@ -1,7 +1,7 @@
 module EasyBuild.ShipIt.Commands.InitGithub
 
 open Thoth.Json.Core
-open Thoth.Json.Newtonsoft
+open Thoth.Json.System.Text.Json
 open FsToolkit.ErrorHandling
 open EasyBuild.ShipIt.Types
 open EasyBuild.ShipIt.Types.Settings
