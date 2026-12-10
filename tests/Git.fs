@@ -60,6 +60,14 @@ type GitTests() =
         Expect.equal actual expected
 
     [<Test>]
+    member _.``commitExists finds a commit of the repository``() =
+        Expect.equal true (Git.commitExists "453db51d8c72c977cc4dcf5decf4cf03d6b1f28c")
+
+    [<Test>]
+    member _.``commitExists rejects a commit that is not in the repository``() =
+        Expect.equal false (Git.commitExists "fefd5e0bf242e034f86ad23a886e2d71ded4f7bb")
+
+    [<Test>]
     member _.``tryGetRemoteFromUrl works with https``() =
         let actual = Git.tryGetRemoteFromUrl "https://github.com/owner/repo.git"
 

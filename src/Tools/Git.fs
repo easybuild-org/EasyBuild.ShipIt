@@ -269,6 +269,38 @@ let isGitIgnored (cwd: string) (filePath: string) =
     with _ ->
         false
 
+let isShallowRepository () =
+    let struct (standardOutput, _) =
+        Command.ReadAsync(
+            "git",
+            CmdLine.empty
+            |> CmdLine.appendRaw "rev-parse"
+            |> CmdLine.appendRaw "--is-shallow-repository"
+            |> CmdLine.toString
+        )
+        |> Async.AwaitTask
+        |> Async.RunSynchronously
+
+    standardOutput.Trim() = "true"
+
+let commitExists (sha: string) =
+    try
+        Command.ReadAsync(
+            "git",
+            CmdLine.empty
+            |> CmdLine.appendRaw "cat-file"
+            |> CmdLine.appendRaw "-e"
+            |> CmdLine.appendRaw $"%s{sha}^{{commit}}"
+            |> CmdLine.toString
+        )
+        |> Async.AwaitTask
+        |> Async.RunSynchronously
+        |> ignore
+
+        true
+    with _ ->
+        false
+
 let setUpstreamAndForcePush (remoteName: string) (branchName: string) =
     Command.Run(
         "git",
