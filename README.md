@@ -160,6 +160,40 @@ COMMANDS:
     init           Initialize project configuration and GitHub settings
 ```
 
+### Shell completion
+
+ShipIt completes its commands, options and values in bash, zsh, fish and PowerShell.
+
+Completion needs a `shipit` command on your PATH. You get one with either of these:
+
+- **Global tool:** run `dotnet tool install -g EasyBuild.ShipIt`.
+- **[mise](https://mise.jdx.dev):** add ShipIt to the project's `mise.toml`. This template reads the version from `.config/dotnet-tools.json`, so both stay in sync:
+
+    ```toml
+    [tools]
+    "dotnet:EasyBuild.ShipIt" = "{{ read_json(path='.config/dotnet-tools.json')['tools']['easybuild.shipit']['version'] }}"
+    ```
+
+    mise loads a `mise.toml` that uses a template only after you run `mise trust` in the project.
+
+Save the completion script where your shell loads it:
+
+| Shell | Command |
+| --- | --- |
+| bash | `shipit completion bash > ~/.local/share/bash-completion/completions/shipit` |
+| zsh | `mkdir -p ~/.zfunc && shipit completion zsh > ~/.zfunc/_shipit` |
+| fish | `shipit completion fish > ~/.config/fish/completions/shipit.fish` |
+| PowerShell | `shipit completion pwsh >> $PROFILE` |
+
+bash needs the [bash-completion](https://github.com/scop/bash-completion) package.
+
+zsh needs these lines in `~/.zshrc`. If it already calls `compinit`, add only the first one, above that call:
+
+```sh
+fpath+=~/.zfunc
+autoload -Uz compinit && compinit
+```
+
 ## How is the version calculated?
 
 ### Stable versions
