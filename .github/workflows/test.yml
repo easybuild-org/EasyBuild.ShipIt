@@ -40,7 +40,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          # The dry run reads the commits since the last release.
+          # The dry run reads the commits since the last release, and fails on the merge commit GitHub creates for a pull request.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
