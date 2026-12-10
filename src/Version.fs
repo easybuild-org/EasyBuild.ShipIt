@@ -1,4 +1,4 @@
 module EasyBuild.ShipIt.Version
 
 [<Literal>]
-let value = "3.3.3"
+let value = "4.0.0"
