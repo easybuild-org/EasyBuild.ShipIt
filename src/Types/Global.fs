@@ -3,7 +3,8 @@ namespace EasyBuild.ShipIt.Types
 open Thoth.Yaml
 open Semver
 
-exception FailedToParseCommit of msg: string
+exception FailedToParseCommit of msg: string with
+    override this.Message = this.msg
 
 [<RequireQualifiedAccess>]
 type RemoteHost =
