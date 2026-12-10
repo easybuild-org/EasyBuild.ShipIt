@@ -3,7 +3,6 @@ namespace Thoth.Yaml
 open System.IO
 open YamlDotNet.RepresentationModel
 open YamlDotNet.Core
-open YamlDotNet.Serialization
 
 [<RequireQualifiedAccess>]
 module Encode =
@@ -39,13 +38,7 @@ module Encode =
     let inline list (values: YamlNode list) : YamlNode = array (Seq.ofList values)
 
     let toString (node: YamlNode) : string =
-        let serializer =
-            SerializerBuilder()
-                .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitDefaults)
-                .WithIndentedSequences()
-                .Build()
-
-        serializer.Serialize(node)
+        YamlWriter.write (EmitterSettings.Default.WithIndentedSequences()) node
 
     let lossyOption (encoder: Encoder<'T>) (value: 'T option) : YamlNode =
         match value with
