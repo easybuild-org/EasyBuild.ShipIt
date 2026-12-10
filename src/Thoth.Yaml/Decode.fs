@@ -3,7 +3,6 @@ namespace Thoth.Yaml
 open System.IO
 open YamlDotNet.RepresentationModel
 open YamlDotNet.Core
-open YamlDotNet.Serialization
 
 [<RequireQualifiedAccess>]
 module Decode =
@@ -11,9 +10,7 @@ module Decode =
     module Helpers =
 
         let anyToString (node: YamlNode) =
-            let serializer = SerializerBuilder().Build()
-            // Pass your root node (or object) directly
-            serializer.Serialize(node)
+            YamlWriter.write EmitterSettings.Default node
 
         let prependPath (path: string) (err: DecoderError) : DecoderError =
             let (oldPath, reason) = err
