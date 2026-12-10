@@ -3,7 +3,7 @@ module EasyBuild.ShipIt.ConfigLoader
 open EasyBuild.CommitParser.Types
 open System.IO
 open Thoth.Json.Core
-open Thoth.Json.Newtonsoft
+open Thoth.Json.System.Text.Json
 
 type Config =
     {
