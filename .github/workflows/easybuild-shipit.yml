@@ -32,20 +32,62 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  release:
-    name: Release
-    runs-on: ubuntu-latest
+  # Native AOT cannot compile for another operating system, so each package is packed on its own runner.
+  pack:
+    name: Pack (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
     if: >-
       !github.event.repository.fork
       && startsWith(github.event.head_commit.message, 'chore: release ')
+    strategy:
+      matrix:
+        include:
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: linux-arm64
+            os: ubuntu-24.04-arm
+          - rid: osx-x64
+            os: macos-15-intel
+          - rid: osx-arm64
+            os: macos-latest
+          - rid: win-x64
+            os: windows-latest
+          - rid: win-arm64
+            os: windows-11-arm
+          - rid: any
+            os: ubuntu-latest
+            properties: -p:PublishAot=false
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
+      - name: Pack
+        run: dotnet pack src -c Release -r ${{ matrix.rid }} ${{ matrix.properties }} -o packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.rid }}
+          path: packages/*.nupkg
+          if-no-files-found: error
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    needs: pack
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: platform-packages
+          merge-multiple: true
+      - name: Pack the top-level package
+        run: dotnet pack src -c Release -o packages
 
       # Use the ambient GitHub token to login to NuGet and retrieve an API key
       - name: NuGet login (OIDC → temp API key)
@@ -55,7 +97,10 @@ jobs:
           # Secret is your NuGet username, e.g. andrewlock
           user: ${{ secrets.NUGET_USER }}
 
-      - name: Build, Test and Release
-        run: ./build.sh release
+      # The top-level package goes last, so it is never available without its platform packages.
+      - name: Publish
+        run: |
+          dotnet nuget push "platform-packages/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push "packages/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
           NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}

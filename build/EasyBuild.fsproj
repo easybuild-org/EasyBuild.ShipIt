@@ -8,7 +8,6 @@
     <ItemGroup>
         <Compile Include="Workspace.fs" />
         <Compile Include="Commands/Test.fs" />
-        <Compile Include="Commands/Release.fs" />
         <Compile Include="Main.fs" />
     </ItemGroup>
     <ItemGroup>
