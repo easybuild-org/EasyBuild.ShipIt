@@ -71,6 +71,13 @@ let execute (settings: SharedSettings) (orchestratorResolver: Orchestrator.IReso
                 |> Seq.toList
                 |> List.sequenceResultM
 
+            do!
+                Verify.lastCommitReleased
+                    settings.GitRepositoryRoot
+                    Git.commitExists
+                    Git.isShallowRepository
+                    changelogs
+
             let! releaseContexts =
                 changelogs
                 |> ReleaseContext.computeAll

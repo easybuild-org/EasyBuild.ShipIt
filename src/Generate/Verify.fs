@@ -1,6 +1,8 @@
 module EasyBuild.ShipIt.Generate.Verify
 
+open System.IO
 open EasyBuild.ShipIt.Types
+open EasyBuild.ShipIt.Generate.Types
 
 let branch (settings: Settings.SharedSettings) =
     let currentBranchName = Git.getHeadBranchName ()
@@ -50,3 +52,40 @@ let resolveRemoteConfig (settings: Settings.SharedSettings) =
     | _ ->
         Error
             """When using --remote-hostname, --remote-owner and --remote-repo they must be all provided."""
+
+let lastCommitReleased
+    (gitRepositoryRoot: string)
+    (commitExists: string -> bool)
+    (isShallowRepository: unit -> bool)
+    (changelogs: ChangelogInfo list)
+    =
+    let missing =
+        changelogs
+        |> List.choose (fun changelog ->
+            match changelog.Metadata.LastCommitReleased with
+            | Some sha when not (commitExists sha) ->
+                let path =
+                    Path
+                        .GetRelativePath(gitRepositoryRoot, changelog.File.FullName)
+                        .Replace(Path.DirectorySeparatorChar, '/')
+
+                Some $"- %s{path}: %s{sha}"
+            | _ -> None
+        )
+
+    if missing.IsEmpty then
+        Ok()
+    else
+        let lines = missing |> String.concat "\n"
+
+        let shallowHint =
+            if isShallowRepository () then
+                "\n\nThis repository is a shallow clone, so the commit may exist but not be fetched. On CI, increase the fetch depth (for example 'fetch-depth: 0' with actions/checkout)."
+            else
+                ""
+
+        Error
+            $"""The last_commit_released of these changelogs is not a commit of this repository:
+%s{lines}
+
+Fix or remove last_commit_released in their front matter.%s{shallowHint}"""
