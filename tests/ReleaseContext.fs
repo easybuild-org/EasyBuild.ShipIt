@@ -10,7 +10,6 @@ open Semver
 open EasyBuild.CommitParser
 open EasyBuild.CommitParser.Types
 open FsToolkit.ErrorHandling
-open Spectre.Console.Cli
 open Workspace
 open EasyBuild.ShipIt.Types
 open EasyBuild.ShipIt.Types.Settings
@@ -40,7 +39,9 @@ type ComputeTests() =
     [<Test>]
     member _.``No version bump required if no commits``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -62,7 +63,9 @@ type ComputeTests() =
     [<Test>]
     member _.``No version bump required if no commits have a suitable type``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -113,7 +116,9 @@ type ComputeTests() =
     member _.``If commit is of type feat bump minor``() =
 
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -163,7 +168,9 @@ type ComputeTests() =
     [<Test>]
     member _.``If commit is of type perf bump minor``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -213,7 +220,9 @@ type ComputeTests() =
     [<Test>]
     member _.``If commit is of type fix bump patch``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -258,7 +267,9 @@ type ComputeTests() =
     [<Test>]
     member _.``If force_version is set, use that version``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             Workspace.Workspace.``valid_changelog_with_forced_version.md``
@@ -291,7 +302,10 @@ type ComputeTests() =
     [<Test>]
     member _.``If --skip-invalid-commit is false, fail on invalid commit message``() =
         let settings =
-            DefaultCommandSettings(SkipInvalidCommit = false, GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                SkipInvalidCommit = false
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -317,7 +331,10 @@ type ComputeTests() =
     [<Test>]
     member _.``If --skip-invalid-commit is true, skip invalid commit messages``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(SkipInvalidCommit = true, GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                SkipInvalidCommit = true
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -368,7 +385,10 @@ type ComputeTests() =
     [<Test>]
     member _.``If --skip-merge-commit is true, skip merge commits``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(SkipMergeCommit = true, GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                SkipMergeCommit = true
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -423,7 +443,10 @@ type ComputeTests() =
     [<Test>]
     member _.``If --skip-merge-commit is false, do not skip merge commits``() =
         let settings =
-            DefaultCommandSettings(SkipMergeCommit = false, GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                SkipMergeCommit = false
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -497,7 +520,9 @@ feat: some description
     [<Test>]
     member _.``Allows to include files from a parent directory``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -551,7 +576,9 @@ feat: some description
     [<Test>]
     member _.``Allows to exclude files from a folder``() =
         let defaultGenerateSettings =
-            DefaultCommandSettings(GitRepositoryRoot = Workspace.``.``)
+            { SharedSettings.create () with
+                GitRepositoryRoot = Workspace.``.``
+            }
 
         let changelogInfo =
             {
@@ -587,7 +614,7 @@ type ComputeVersionTests() =
 
     [<Test>]
     member _.``If previous version was a pre-release, release it as stable``() =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix: fix a bug") ]
@@ -623,7 +650,7 @@ type ComputeVersionTests() =
     member _.``If user request a pre-release, should bump major and start a pre-release if previous version was stable and changes include breaking change``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix!: fix a bug") ]
@@ -658,7 +685,7 @@ type ComputeVersionTests() =
     member _.``If user request a pre-release, for a pre-release and no commit are considered we should not bump the version``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: CommitForRelease list = []
 
@@ -687,7 +714,7 @@ type ComputeVersionTests() =
     member _.``If user request a pre-release, should bump minor and make start a pre-release if previous version was stable and changes include new features``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [
@@ -734,7 +761,7 @@ type ComputeVersionTests() =
     member _.``If user request a pre-release, should bump patch and make start a pre-release if previous version was stable and changes include only bug fixes``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [
@@ -781,7 +808,7 @@ type ComputeVersionTests() =
     member _.``If user request a pre-release, should increment the pre-release number if previous version was a pre-release (check for major version)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix!: fix a bug") ]
@@ -820,7 +847,7 @@ type ComputeVersionTests() =
     member _.``If user request a pre-release, should increment the pre-release number if previous version was a pre-release (check for minor version)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [
@@ -871,7 +898,7 @@ type ComputeVersionTests() =
     member _.``If user request a pre-release, should increment the pre-release number if previous version was a pre-release (check for patch version)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [
@@ -922,7 +949,7 @@ type ComputeVersionTests() =
     member _.``If previous version was a pre-release, and user don't request a pre-release, release it as stable (check for major version)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix!: fix a bug") ]
@@ -958,7 +985,7 @@ type ComputeVersionTests() =
     member _.``If previous version was a pre-release, and user don't request a pre-release, release it as stable (check for minor version)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "feat: fix a bug") ]
@@ -994,7 +1021,7 @@ type ComputeVersionTests() =
     member _.``If previous version was a pre-release, and user don't request a pre-release, release it as stable (check for patch version)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix: fix a bug") ]
@@ -1030,7 +1057,7 @@ type ComputeVersionTests() =
     member _.``If pre-release identifier is different start a new pre-release from 1 (check for major)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix: fix a bug") ]
@@ -1069,7 +1096,7 @@ type ComputeVersionTests() =
     member _.``If pre-release identifier is different start a new pre-release from 1 (check for minor)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix: fix a bug") ]
@@ -1108,7 +1135,7 @@ type ComputeVersionTests() =
     member _.``If pre-release identifier is different start a new pre-release from 1 (check for patch)``
         ()
         =
-        let settings = DefaultCommandSettings()
+        let settings = SharedSettings.create ()
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix: fix a bug") ]
@@ -1146,7 +1173,9 @@ type ComputeVersionTests() =
     [<Test>]
     member _.``Pre-release can be configured from CLI settings``() =
         let settings =
-            DefaultCommandSettings(PreRelease = FlagValue(Value = "alpha", IsSet = true))
+            { SharedSettings.create () with
+                PreRelease = Some "alpha"
+            }
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix: fix a bug") ]
@@ -1179,7 +1208,9 @@ type ComputeVersionTests() =
         ()
         =
         let settings =
-            DefaultCommandSettings(PreRelease = FlagValue(Value = "alpha", IsSet = true))
+            { SharedSettings.create () with
+                PreRelease = Some "alpha"
+            }
 
         let commits: Git.Commit list =
             [ Git.Commit.Create("49c0699af98a67f1e8efcac8b1467b283a244aa8", "fix: fix a bug") ]

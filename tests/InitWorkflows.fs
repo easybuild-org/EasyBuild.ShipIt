@@ -25,11 +25,13 @@ type InitWorkflowsTests() =
     [<Test>]
     member _.``InitWorkflows creates workflows at default path``() =
         runInTempDir (fun tempDir ->
-            let settings = InitWorkflowsSettings(Cwd = tempDir)
-            let command = InitWorkflowsCommand()
+            let settings =
+                ({
+                    Cwd = tempDir
+                }
+                : InitWorkflowsSettings)
 
-            let exitCode =
-                command.Execute(null, settings, System.Threading.CancellationToken.None)
+            let exitCode = run settings
 
             Expect.equal exitCode 0
 
@@ -51,11 +53,13 @@ type InitWorkflowsTests() =
                 "existing content"
             )
 
-            let settings = InitWorkflowsSettings(Cwd = tempDir)
-            let command = InitWorkflowsCommand()
+            let settings =
+                ({
+                    Cwd = tempDir
+                }
+                : InitWorkflowsSettings)
 
-            let exitCode =
-                command.Execute(null, settings, System.Threading.CancellationToken.None)
+            let exitCode = run settings
 
             Expect.equal exitCode 1
 

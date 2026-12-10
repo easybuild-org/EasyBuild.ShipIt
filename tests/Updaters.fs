@@ -9,7 +9,6 @@ open Semver
 open EasyBuild.CommitParser
 open EasyBuild.CommitParser.Types
 open FsToolkit.ErrorHandling
-open Spectre.Console.Cli
 open Workspace
 open EasyBuild.ShipIt.Types
 open EasyBuild.ShipIt.Types.Settings

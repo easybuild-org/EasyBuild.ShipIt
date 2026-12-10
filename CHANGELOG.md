@@ -1,5 +1,9 @@
 ---
 last_commit_released: 0b8a9fecd7d39deaa6c2c633b68d31a5ef9e2f40
+updaters:
+    - regex:
+          file: src/Version.fs
+          pattern: (?<=let value = ")[^"]*(?=")
 ---
 
 # Changelog

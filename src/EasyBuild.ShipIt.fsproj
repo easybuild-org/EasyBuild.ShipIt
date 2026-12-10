@@ -23,7 +23,6 @@
         <Compile Include="Extensions/Task.fs" />
         <Compile Include="Extensions/String.fs" />
         <Compile Include="Extensions/CmdLine.fs" />
-        <Compile Include="Extensions/FlagValue.fs" />
         <Compile Include="Extensions/Environment.fs" />
         <Compile Include="Tools/Git.fs" />
         <Compile Include="Tools/Gh.fs" />
@@ -40,13 +39,13 @@
         <Compile Include="Generate/ReleaseContext.fs" />
         <Compile Include="Generate/PullRequest.fs" />
         <Compile Include="Generate/DryRun.fs" />
-        <Compile Include="Commands/Version.fs" />
         <Compile Include="Commands/Default.fs" />
         <Compile Include="Commands/Github.fs" />
         <Compile Include="Commands/Conventions.fs" />
         <Compile Include="Commands/InitChangelog.fs" />
         <Compile Include="Commands/InitWorkflows.fs" />
         <Compile Include="Commands/InitGithub.fs" />
+        <Compile Include="Version.fs" />
         <Compile Include="Main.fs" />
     </ItemGroup>
     <ItemGroup>
@@ -56,6 +55,7 @@
     <ItemGroup>
         <PackageReference Include="BlackFox.CommandLine" />
         <PackageReference Include="DotNet.Glob" />
+        <PackageReference Include="EasyBuild.Cli" />
         <PackageReference Include="EasyBuild.CommitParser" />
         <PackageReference Include="EasyBuild.PackageReleaseNotes.Tasks">
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -65,7 +65,7 @@
         <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" />
         <PackageReference Include="Semver" />
         <PackageReference Include="SimpleExec" />
-        <PackageReference Include="Spectre.Console.Cli" />
+        <PackageReference Include="Spectre.Console" />
         <PackageReference Include="Thoth.Json.System.Text.Json" />
         <PackageReference Include="YamlDotNet" />
     </ItemGroup>

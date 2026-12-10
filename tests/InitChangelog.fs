@@ -25,11 +25,14 @@ type InitChangelogTests() =
     [<Test>]
     member _.``InitChangelog creates changelog at default path``() =
         runInTempDir (fun tempDir ->
-            let settings = InitChangelogSettings(Cwd = tempDir)
-            let command = InitChangelogCommand()
+            let settings =
+                ({
+                    Path = None
+                    Cwd = tempDir
+                }
+                : InitChangelogSettings)
 
-            let exitCode =
-                command.Execute(null, settings, System.Threading.CancellationToken.None)
+            let exitCode = run settings
 
             Expect.equal exitCode 0
 
@@ -43,11 +46,14 @@ type InitChangelogTests() =
     [<Test>]
     member _.``InitChangelog creates changelog at custom path``() =
         runInTempDir (fun tempDir ->
-            let settings = InitChangelogSettings(Path = Some "docs/CHANGELOG.md", Cwd = tempDir)
-            let command = InitChangelogCommand()
+            let settings =
+                ({
+                    Path = Some "docs/CHANGELOG.md"
+                    Cwd = tempDir
+                }
+                : InitChangelogSettings)
 
-            let exitCode =
-                command.Execute(null, settings, System.Threading.CancellationToken.None)
+            let exitCode = run settings
 
             Expect.equal exitCode 0
 
@@ -64,11 +70,14 @@ type InitChangelogTests() =
             let changelogPath = Path.Combine(tempDir, "CHANGELOG.md")
             File.WriteAllText(changelogPath, "existing content")
 
-            let settings = InitChangelogSettings(Cwd = tempDir)
-            let command = InitChangelogCommand()
+            let settings =
+                ({
+                    Path = None
+                    Cwd = tempDir
+                }
+                : InitChangelogSettings)
 
-            let exitCode =
-                command.Execute(null, settings, System.Threading.CancellationToken.None)
+            let exitCode = run settings
 
             Expect.equal exitCode 1
 

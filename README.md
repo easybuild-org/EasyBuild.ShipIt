@@ -791,4 +791,4 @@ I felt like `shipit` was a fun and less risky in this regard.
 
 - `0`: Success
 - `1`: Error
-- `100`: Help was requested
+- `2`: Invalid command line

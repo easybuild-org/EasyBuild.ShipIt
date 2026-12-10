@@ -1,6 +1,5 @@
 module EasyBuild.ShipIt.Generate.Types
 
-open Spectre.Console.Cli
 open System.ComponentModel
 open System
 open System.IO

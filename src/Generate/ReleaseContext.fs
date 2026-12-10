@@ -8,7 +8,6 @@ open EasyBuild.ShipIt.Generate.Types
 open Microsoft.Extensions.FileSystemGlobbing
 open System.IO
 open FsToolkit.ErrorHandling
-open Spectre.Console.Cli
 
 let getCommits (changelog: ChangelogInfo) =
     let commitFilter =
@@ -28,11 +27,7 @@ let computeVersionWithDependencies
 
     // Detect if we are doing a pre-release based on the settings or the changelog metadata
     // CLI settings take precedence over the changelog metadata
-    let preRelease =
-        if settings.PreRelease.IsSet then
-            Some settings.PreRelease.Value
-        else
-            changelog.Metadata.PreRelease
+    let preRelease = settings.PreRelease |> Option.orElse changelog.Metadata.PreRelease
 
     if commitsForRelease.IsEmpty && dependencyUpdates.IsEmpty then
         None
