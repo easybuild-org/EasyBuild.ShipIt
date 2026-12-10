@@ -136,7 +136,7 @@ module JsonPatch =
         let patchedResult = patch json operations
 
         match patchedResult with
-        | Ok updatedJson -> JsonSerializer.Serialize(updatedJson) |> Ok
+        | Ok updatedJson -> updatedJson.ToJsonString() |> Ok
         | Error e -> Error e
 
     let patchWithSerializer
@@ -148,5 +148,5 @@ module JsonPatch =
         let patchedResult = patch json operations
 
         match patchedResult with
-        | Ok updatedJson -> JsonSerializer.Serialize(updatedJson, options) |> Ok
+        | Ok updatedJson -> updatedJson.ToJsonString(options) |> Ok
         | Error e -> Error e
