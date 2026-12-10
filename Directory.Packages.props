@@ -19,7 +19,6 @@
     <PackageVersion Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.1" />
     <PackageVersion Include="Semver" Version="3.0.0" />
     <PackageVersion Include="SimpleExec" Version="13.0.0" />
-    <PackageVersion Include="Spectre.Console" Version="0.53.1" />
     <PackageVersion Include="Thoth.Json.System.Text.Json" Version="0.2.2" />
     <PackageVersion Include="TUnit" Version="1.12.15" />
     <PackageVersion Include="Verify.TUnit" Version="31.9.4" />

@@ -65,7 +65,6 @@
         <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" />
         <PackageReference Include="Semver" />
         <PackageReference Include="SimpleExec" />
-        <PackageReference Include="Spectre.Console" />
         <PackageReference Include="Thoth.Json.System.Text.Json" />
         <PackageReference Include="YamlDotNet" />
     </ItemGroup>
